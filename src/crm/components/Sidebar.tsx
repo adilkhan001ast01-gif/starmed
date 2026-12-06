@@ -9,6 +9,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Server,
   Stethoscope,
   UsersRound,
   X,
@@ -19,6 +20,7 @@ const items = [
   { to: '/dashboard', label: 'Главная', icon: LayoutDashboard },
   { to: '/requests', label: 'Заявки', icon: ClipboardList },
   { to: '/patients', label: 'Пациенты', icon: UsersRound },
+  { to: '/api-clients', label: 'Клиенты API', icon: Server },
   { to: '/schedule', label: 'Расписание', icon: CalendarDays },
   { to: '/tasks', label: 'Задачи', icon: CircleHelp },
   { to: '/reports', label: 'Отчёты', icon: BarChart3 },
@@ -73,7 +75,7 @@ export function Sidebar({
         )}
 
         <div className="crm-profile">
-          <img src="/crm-assets/profile.png" alt="Профиль пользователя" />
+          <span className="crm-profile-avatar" aria-hidden="true">АС</span>
           {!collapsed && <span><strong>Айгерим</strong><small>Администратор</small></span>}
           {!collapsed && <ChevronDown />}
         </div>

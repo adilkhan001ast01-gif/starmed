@@ -3,7 +3,7 @@ import { CalendarCheck2, ChevronDown, ClipboardPlus, Stethoscope, TrendingDown, 
 import { useNavigate } from 'react-router-dom';
 import { useCrmStore } from '../CrmStore';
 import { appointmentStatusLabels } from '../mockData';
-import { Card, SearchInput, StatusBadge } from '../components/ui';
+import { Card, StatusBadge } from '../components/ui';
 
 const months = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
 const monthlyValues = [42, 56, 72, 51, 34, 51, 58, 86, 74, 62, 42, 68];
@@ -12,7 +12,6 @@ const chartSeries = {
   'Полугодие': { labels: months.slice(6), values: monthlyValues.slice(6) },
   'Год': { labels: months, values: [35, 49, 61, 47, 56, 64, 59, 72, 78, 69, 75, 82] },
 } as const;
-const serviceImages = ['/crm-assets/service-1.jpeg', '/crm-assets/service-3.jpeg', '/crm-assets/service-4.jpeg', '/crm-assets/service-2.jpeg'];
 
 function KpiItem({
   label,
@@ -50,7 +49,6 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const [period, setPeriod] = useState('Квартал');
   const [activeMonth, setActiveMonth] = useState(7);
-  const [search, setSearch] = useState('');
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const series = chartSeries[period as keyof typeof chartSeries];
@@ -62,13 +60,8 @@ export function DashboardPage() {
   const overdue = tasks.filter((item) => item.status !== 'completed' && new Date(item.dueAt) < new Date()).length;
 
   const rows = useMemo(() => appointments
-    .filter((appointment) => {
-      const patient = patients.find((item) => item.id === appointment.patientId);
-      const service = services.find((item) => item.id === appointment.serviceId);
-      return `${patient?.fullName} ${service?.name}`.toLowerCase().includes(search.toLowerCase());
-    })
     .sort((a, b) => a.startAt.localeCompare(b.startAt))
-    .slice(0, 4), [appointments, patients, search, services]);
+    .slice(0, 4), [appointments]);
 
   return (
     <div className="crm-dashboard-page">
@@ -121,7 +114,6 @@ export function DashboardPage() {
         <div className="crm-table-card-toolbar">
           <div><h3>Ближайшие записи</h3><p>{overdue ? `Просроченных задач: ${overdue}` : 'Все задачи выполняются вовремя'}</p></div>
           <div className="crm-toolbar-controls">
-            <SearchInput value={search} onChange={setSearch} />
             <button type="button" className="crm-filter-button" onClick={() => navigate('/schedule')}>30 дней <ChevronDown /></button>
           </div>
         </div>
@@ -129,14 +121,14 @@ export function DashboardPage() {
           <div className="crm-dashboard-table__head" role="row">
             <span>Пациент и услуга</span><span>Врач</span><span>Дата</span><span>Статус</span>
           </div>
-          {rows.map((appointment, index) => {
+          {rows.map((appointment) => {
             const patient = patients.find((item) => item.id === appointment.patientId);
             const service = services.find((item) => item.id === appointment.serviceId);
             const doctor = users.find((item) => item.id === appointment.doctorId);
             const date = new Date(appointment.startAt);
             return (
               <button type="button" className="crm-dashboard-table__row" role="row" key={appointment.id} onClick={() => navigate('/schedule')}>
-                <span className="crm-patient-service"><img src={serviceImages[index % serviceImages.length]} alt="" /><span><strong>{patient?.fullName}</strong><small>{service?.name}</small></span></span>
+                <span className="crm-patient-service"><span><strong>{patient?.fullName}</strong><small>{service?.name}</small></span></span>
                 <span>{doctor?.fullName ?? 'Не назначен'}</span>
                 <span>{date.toLocaleDateString('ru-RU', { day: '2-digit', month: 'short' })}<strong>{date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</strong></span>
                 <span><StatusBadge status={appointmentStatusLabels[appointment.status]} /></span>

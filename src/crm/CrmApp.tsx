@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { CrmStoreProvider } from './CrmStore';
 import { CrmLayout } from './components/CrmLayout';
 import { DashboardPage } from './pages/DashboardPage';
+import { ApiClientsPage } from './pages/ApiClientsPage';
 import { PatientsPage } from './pages/PatientsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { RequestsPage } from './pages/RequestsPage';
@@ -24,6 +25,7 @@ export function CrmApp() {
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="requests" element={<RequestsPage />} />
             <Route path="patients" element={<PatientsPage />} />
+            <Route path="api-clients" element={<ApiClientsPage />} />
             <Route path="schedule" element={<SchedulePage />} />
             <Route path="tasks" element={<TasksPage />} />
             <Route path="reports" element={<ReportsPage />} />
