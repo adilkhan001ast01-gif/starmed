@@ -12,7 +12,7 @@ const newPatient = (responsibleUserId: string): Omit<Patient, 'id'> => ({
   phone: '',
   email: '',
   preferredChannel: 'phone',
-  consentGiven: true,
+  consentGiven: false,
   responsibleUserId,
   note: '',
   isArchived: false,

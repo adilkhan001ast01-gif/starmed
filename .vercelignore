@@ -1,0 +1,14 @@
+.env*
+**/.env*
+backend/node_modules/
+backend/dist/
+backend/test/
+node_modules/
+dist/
+.git/
+.openai/
+.doc_build/
+Документы/
+Photo for web-site/
+*.log
+*.py

@@ -67,3 +67,14 @@ API сохраняет совместимый с фронтендом число
 - коллекция `counters`: служебный счётчик числовых ID.
 
 MongoDB создаст базу и коллекции автоматически при первой записи.
+
+## Сайт и CRM
+
+На Vercel задайте секреты MONGODB_URI и CRM_ADMIN_KEY (случайный ключ от 32 символов), MONGODB_DB и FRONTEND_ORIGIN (точный origin GitHub Pages, без пути). Ключ вводится в форме входа, хранится в памяти вкладки и передаётся как Bearer. Выход и перезагрузка очищают ключ. В локальном режиме без CRM_ADMIN_KEY сервер слушает только 127.0.0.1. Для облачного запуска вне Vercel установите NODE_ENV=production.
+
+- GET /api/public/services и GET /api/public/availability?date=YYYY-MM-DD&serviceId=srv-1 возвращают услуги и свободное время клиники (UTC+5).
+- POST /api/public/bookings принимает name, phone, serviceId, date, time, consent и необязательный comment. Требуется поддержка транзакций MongoDB. Повторное занятие интервала возвращает 409.
+- GET /api/crm возвращает рабочие данные. POST /api/crm/{patients,requests,appointments,tasks} создаёт записи, PUT и DELETE по /:id обновляют и удаляют их. Для пациентов DELETE означает архивирование.
+- PATCH /api/crm/services/:id меняет isActive. В облаке все методы /api/crm и /api/clients требуют авторизации.
+
+Из папки backend при запущенном Vite и API выполните `node test/integration.cjs`. Флаг `--hosted` проверяет production STARMED с ключом VERCEL_CRM_ADMIN_KEY в локальном backend/.env. Тест создаёт и удаляет временную запись в той же БД. Выполняйте только в тестовом окружении с правом записи.

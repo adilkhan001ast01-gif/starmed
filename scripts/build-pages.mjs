@@ -2,6 +2,8 @@ import { build } from 'vite';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 
 const outDir = 'dist/pages';
+// Public API URL only. Never pass database credentials or the staff key to Vite.
+process.env.VITE_API_URL ??= 'https://starmed-ecru.vercel.app';
 await build({ base: '/starmed/', mode: 'pages', build: { outDir } });
 
 // Pages serves static files. Give each CRM route a working direct URL on refresh.

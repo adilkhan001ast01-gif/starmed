@@ -1,6 +1,9 @@
 import "dotenv/config";
 import express, { NextFunction, Request, Response } from "express";
-import { Collection, Db, MongoClient } from "mongodb";
+import { MongoClient, MongoServerError } from "mongodb";
+import { timingSafeEqual } from "node:crypto";
+import { ZodError } from "zod";
+import { bookingRoutes, crmRoutes, CrmError, prepareCrm } from "./crm";
 
 interface ClientDocument {
   id: number;
@@ -16,21 +19,49 @@ const mongoUri = process.env.MONGODB_URI;
 const databaseName = process.env.MONGODB_DB ?? "starmed_crm";
 const port = Number(process.env.PORT ?? 3000);
 
-if (!mongoUri) {
-  throw new Error("Переменная MONGODB_URI не задана в файле .env");
-}
-
-if (!Number.isInteger(port) || port <= 0) {
-  throw new Error("Переменная PORT должна быть положительным целым числом");
-}
-
-const mongoClient = new MongoClient(mongoUri);
-let database: Db;
-let clients: Collection<ClientDocument>;
-let counters: Collection<CounterDocument>;
-
+const mongoClient = new MongoClient(mongoUri || "mongodb://127.0.0.1:27017", { serverSelectionTimeoutMS: 8000 });
+const database = mongoClient.db(databaseName);
+const clients = database.collection<ClientDocument>("clients");
+const counters = database.collection<CounterDocument>("counters");
 const app = express();
-app.use(express.json());
+export default app;
+const standalone = !process.env.VERCEL && require.main === module;
+const isLocal = standalone && process.env.NODE_ENV !== "production" && !process.env.VERCEL;
+const adminKey = process.env.CRM_ADMIN_KEY;
+const allowedOrigin = process.env.FRONTEND_ORIGIN;
+if (process.env.VERCEL) app.set("trust proxy", 1);
+let ready: Promise<void> | undefined;
+
+app.use((req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  const origin = req.get("origin");
+  if (isLocal && !["localhost", "127.0.0.1"].includes(req.hostname)) {
+    res.sendStatus(403);
+    return;
+  }
+  if (origin && origin === allowedOrigin && !isLocal) {
+    res.set("Access-Control-Allow-Origin", origin);
+    res.vary("Origin");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+    if (req.method === "OPTIONS") { res.sendStatus(204); return; }
+  } else if (origin && !(isLocal && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))
+      && origin !== "https://" + req.get("host")) {
+    res.sendStatus(403);
+    return;
+  }
+  next();
+});
+app.use(express.json({ limit: "24kb" }));
+app.use(async (_req, res, next) => {
+  if (!mongoUri || (!isLocal && (!adminKey || adminKey.length < 32))) {
+    res.status(503).json({ error: "На сервере не настроены переменные окружения" });
+    return;
+  }
+  ready ??= initialize().catch(error => { ready = undefined; throw error; });
+  await ready;
+  next();
+});
 
 function parseClientId(rawId: string | string[]): number | null {
   if (Array.isArray(rawId)) {
@@ -85,9 +116,22 @@ app.get("/api/health", async (_request: Request, response: Response) => {
   response.status(200).json({ status: "ok", database: "connected" });
 });
 
+app.use("/api/public", bookingRoutes(database));
+app.use("/api", (req, res, next) => {
+  if (isLocal && !adminKey) return next();
+  const token = Buffer.from(req.get("authorization") ?? "");
+  const expected = Buffer.from("Bearer " + adminKey);
+  if (!adminKey || token.length !== expected.length || !timingSafeEqual(token, expected)) {
+    res.status(401).json({ error: "Введите ключ доступа к CRM" });
+    return;
+  }
+  next();
+});
+app.use("/api/crm", crmRoutes(database));
+
 app.get("/api/clients", async (_request: Request, response: Response) => {
   const result = await clients
-    .find({}, { projection: { _id: 0 } })
+    .find({}, { projection: { _id: 0, id: 1, name: 1 } })
     .sort({ id: 1 })
     .toArray();
 
@@ -104,7 +148,7 @@ app.get("/api/clients/:id", async (request: Request, response: Response) => {
 
   const client = await clients.findOne(
     { id: clientId },
-    { projection: { _id: 0 } },
+    { projection: { _id: 0, id: 1, name: 1 } },
   );
 
   if (!client) {
@@ -128,7 +172,7 @@ app.post("/api/clients", async (request: Request, response: Response) => {
     name,
   };
 
-  await clients.insertOne(newClient);
+  await clients.insertOne({ ...newClient });
   response.status(201).json(newClient);
 });
 
@@ -149,7 +193,7 @@ app.put("/api/clients/:id", async (request: Request, response: Response) => {
   const client = await clients.findOneAndUpdate(
     { id: clientId },
     { $set: { name } },
-    { returnDocument: "after", projection: { _id: 0 } },
+    { returnDocument: "after", projection: { _id: 0, id: 1, name: 1 } },
   );
 
   if (!client) {
@@ -177,7 +221,7 @@ app.patch("/api/clients/:id", async (request: Request, response: Response) => {
   const client = await clients.findOneAndUpdate(
     { id: clientId },
     { $set: { name } },
-    { returnDocument: "after", projection: { _id: 0 } },
+    { returnDocument: "after", projection: { _id: 0, id: 1, name: 1 } },
   );
 
   if (!client) {
@@ -198,7 +242,7 @@ app.delete("/api/clients/:id", async (request: Request, response: Response) => {
 
   const client = await clients.findOneAndDelete(
     { id: clientId },
-    { projection: { _id: 0 } },
+    { projection: { _id: 0, id: 1, name: 1 } },
   );
 
   if (!client) {
@@ -210,16 +254,21 @@ app.delete("/api/clients/:id", async (request: Request, response: Response) => {
 });
 
 app.use((error: unknown, _request: Request, response: Response, _next: NextFunction) => {
-  console.error("Ошибка API:", error);
-  response.status(500).json({ error: "Внутренняя ошибка сервера" });
+  if (error instanceof CrmError) {
+    response.status(error.status).json({ error: error.message });
+  } else if (error instanceof ZodError || error instanceof SyntaxError) {
+    response.status(400).json({ error: "Проверьте заполнение полей формы" });
+  } else if (error instanceof MongoServerError && error.code === 11000) {
+    response.status(409).json({ error: "Время уже занято. Выберите другое время." });
+  } else {
+    console.error("Ошибка API", error instanceof Error ? error.name : "unknown");
+    response.status(500).json({ error: "Сервер временно недоступен" });
+  }
 });
 
-async function startServer(): Promise<void> {
+async function initialize(): Promise<void> {
   await mongoClient.connect();
-  database = mongoClient.db(databaseName);
-  clients = database.collection<ClientDocument>("clients");
-  counters = database.collection<CounterDocument>("counters");
-
+  await prepareCrm(database);
   await clients.createIndex({ id: 1 }, { unique: true });
 
   const clientWithMaxId = await clients.find().sort({ id: -1 }).limit(1).next();
@@ -229,22 +278,21 @@ async function startServer(): Promise<void> {
     { upsert: true },
   );
 
-  app.listen(port, () => {
-    console.log(`STARMED CRM API запущен: http://localhost:${port}`);
-    console.log(`MongoDB подключена, база: ${databaseName}`);
+}
+
+if (standalone) {
+  if (!mongoUri || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Проверьте MONGODB_URI и PORT");
+  ready = initialize();
+  ready.then(() => {
+    const server = app.listen(port, isLocal ? "127.0.0.1" : "0.0.0.0", () => {
+      console.log("STARMED CRM API: MongoDB подключена, порт", port);
+    });
+    const shutdown = () => server.close(() => void mongoClient.close());
+    process.once("SIGTERM", shutdown);
+    process.once("SIGINT", shutdown);
+  }).catch(async error => {
+    console.error("Ошибка подключения к БД:", error.name, error.code);
+    await mongoClient.close();
+    process.exitCode = 1;
   });
 }
-
-async function shutdown(): Promise<void> {
-  await mongoClient.close();
-  process.exit(0);
-}
-
-process.on("SIGINT", () => void shutdown());
-process.on("SIGTERM", () => void shutdown());
-
-startServer().catch(async (error: unknown) => {
-  console.error("Не удалось запустить STARMED CRM API:", error);
-  await mongoClient.close();
-  process.exit(1);
-});

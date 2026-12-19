@@ -1,3 +1,4 @@
+import { demo } from './api/http';
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { CrmStoreProvider } from './CrmStore';
@@ -25,7 +26,7 @@ export function CrmApp() {
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="requests" element={<RequestsPage />} />
             <Route path="patients" element={<PatientsPage />} />
-            <Route path="api-clients" element={import.meta.env.MODE === 'pages'
+            <Route path="api-clients" element={demo
               ? <div className="crm-page">
                   <h1>Клиенты API</h1>
                   <p>В демоверсии на GitHub Pages база клиентов отключена.</p>

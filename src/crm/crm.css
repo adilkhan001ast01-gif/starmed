@@ -166,3 +166,11 @@ body.crm-modal-open{overflow:hidden}
 .crm-api-table th:last-child,.crm-api-table td:last-child{width:110px}
 .crm-api-edit-input{width:min(100%,360px)}
 @media(max-width:700px){.crm-api-card{padding:18px}.crm-api-status{align-items:flex-start;flex-wrap:wrap}.crm-api-status .crm-status{margin-left:60px}.crm-api-create>div{flex-direction:column}.crm-api-create .crm-button{width:100%}}
+.crm-connection,.crm-connection form{display:grid;gap:16px;justify-items:start}
+.crm-connection{max-width:440px;margin:12vh auto;padding:32px;font:16px/1.5 Arial,sans-serif;color:#292d32}
+.crm-connection input{display:block;width:100%;padding:12px;border:1px solid #bbb;border-radius:8px}
+.crm-connection .crm-button{background:#5932ea;color:white}
+.crm-sync-error,.crm-saving{position:fixed;z-index:2500;top:14px;left:50%;transform:translateX(-50%);border-radius:12px;padding:12px 20px;background:#39245b;color:#fff;box-shadow:0 3px 14px #0002}
+.crm-sync-error button{color:inherit;text-decoration:underline}
+.form .booking-consent{display:flex;flex-direction:row;align-items:center;gap:10px;font-size:13px;grid-column:1/-1}
+.form .booking-consent input{width:18px;height:18px;flex-shrink:0}

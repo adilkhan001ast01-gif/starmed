@@ -93,7 +93,7 @@ export function RequestsPage() {
       </Card>
 
       {editing && <RequestModal request={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSave={(request) => { if ('id' in request) updateRequest(request); else createRequest(request); setEditing(null); }} />}
-      {deleting && <ConfirmDialog title="Удалить заявку?" message={`Заявка пациента «${patients.find((item) => item.id === deleting.patientId)?.fullName ?? ''}» будет удалена из демонстрационных данных.`} onCancel={() => setDeleting(null)} onConfirm={() => { deleteRequest(deleting.id); setDeleting(null); }} />}
+      {deleting && <ConfirmDialog title="Удалить заявку?" message={`Заявка пациента «${patients.find((item) => item.id === deleting.patientId)?.fullName ?? ''}» будет удалена.`} onCancel={() => setDeleting(null)} onConfirm={() => { deleteRequest(deleting.id); setDeleting(null); }} />}
     </div>
   );
 }

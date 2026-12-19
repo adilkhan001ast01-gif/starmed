@@ -64,7 +64,7 @@ export function SchedulePage() {
       </Card>
     </div>
     {editing && <AppointmentModal appointment={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSave={(appointment) => { if ('id' in appointment) updateAppointment(appointment); else createAppointment(appointment); setEditing(null); }} />}
-    {deleting && <ConfirmDialog title="Удалить запись?" message="Запись исчезнет из демонстрационного расписания." onCancel={() => setDeleting(null)} onConfirm={() => { deleteAppointment(deleting.id); setDeleting(null); }} />}
+    {deleting && <ConfirmDialog title="Удалить запись?" message="Запись будет удалена из расписания." onCancel={() => setDeleting(null)} onConfirm={() => { deleteAppointment(deleting.id); setDeleting(null); }} />}
   </div>;
 }
 
@@ -88,7 +88,7 @@ function AppointmentModal({ appointment, onClose, onSave }: { appointment: Appoi
     onSave(appointment ? { ...saved, id: appointment.id } : saved);
   };
 
-  return <Modal title={appointment ? 'Изменить запись' : 'Новая запись'} subtitle="Backend позже повторно проверит свободное время" onClose={onClose} footer={<><button type="button" className="crm-button crm-button--ghost" onClick={onClose}>Отмена</button><button type="submit" form="appointment-form" className="crm-button crm-button--primary"><Plus />Сохранить</button></>}>
+  return <Modal title={appointment ? 'Изменить запись' : 'Новая запись'} subtitle="Укажите услугу и время приёма" onClose={onClose} footer={<><button type="button" className="crm-button crm-button--ghost" onClick={onClose}>Отмена</button><button type="submit" form="appointment-form" className="crm-button crm-button--primary"><Plus />Сохранить</button></>}>
     <FormShell id="appointment-form" onSubmit={submit}>
       <Field label="Пациент"><select required value={form.patientId} onChange={(event) => setForm({ ...form, patientId: event.target.value })}>{patients.map((patient) => <option key={patient.id} value={patient.id}>{patient.fullName}</option>)}</select></Field>
       <Field label="Услуга"><select required value={form.serviceId} onChange={(event) => setForm({ ...form, serviceId: event.target.value })}>{services.filter((service) => service.isActive).map((service) => <option key={service.id} value={service.id}>{service.name} · {service.durationMinutes} мин</option>)}</select></Field>

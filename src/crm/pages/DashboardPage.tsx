@@ -6,12 +6,7 @@ import { appointmentStatusLabels } from '../mockData';
 import { Card, StatusBadge } from '../components/ui';
 
 const months = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
-const monthlyValues = [42, 56, 72, 51, 34, 51, 58, 86, 74, 62, 42, 68];
-const chartSeries = {
-  'Квартал': { labels: months, values: monthlyValues },
-  'Полугодие': { labels: months.slice(6), values: monthlyValues.slice(6) },
-  'Год': { labels: months, values: [35, 49, 61, 47, 56, 64, 59, 72, 78, 69, 75, 82] },
-} as const;
+
 
 function KpiItem({
   label,
@@ -35,10 +30,10 @@ function KpiItem({
       <div>
         <small>{label}</small>
         <strong>{value}</strong>
-        <p className={negative ? 'is-negative' : 'is-positive'}>
+        {change && <p className={negative ? 'is-negative' : 'is-positive'}>
           {negative ? <TrendingDown /> : <TrendingUp />}
           <b>{change.replace('-', '')}</b> {period}
-        </p>
+        </p>}
       </div>
     </article>
   );
@@ -48,10 +43,18 @@ export function DashboardPage() {
   const { requests, patients, appointments, services, users, tasks } = useCrmStore();
   const navigate = useNavigate();
   const [period, setPeriod] = useState('Квартал');
-  const [activeMonth, setActiveMonth] = useState(7);
+  const [activeMonth, setActiveMonth] = useState(2);
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const series = chartSeries[period as keyof typeof chartSeries];
+  const count = period === 'Квартал' ? 3 : period === 'Полугодие' ? 6 : 12;
+  const dates = Array.from({ length: count }, (_, i) => new Date(now.getFullYear(), now.getMonth() - count + 1 + i, 1));
+  const series = {
+    labels: dates.map(date => months[date.getMonth()]),
+    values: dates.map(date => requests.filter(item => {
+      const created = new Date(item.createdAt);
+      return created.getMonth() === date.getMonth() && created.getFullYear() === date.getFullYear();
+    }).length),
+  };
 
   const newRequests = requests.filter((item) => item.status === 'new').length;
   const todayAppointments = appointments.filter((item) => item.startAt.startsWith(today)).length;
@@ -59,16 +62,16 @@ export function DashboardPage() {
   const conversion = requests.length ? Math.round(requests.filter((item) => ['booked', 'confirmed', 'arrived', 'completed'].includes(item.status)).length / requests.length * 100) : 0;
   const overdue = tasks.filter((item) => item.status !== 'completed' && new Date(item.dueAt) < new Date()).length;
 
-  const rows = useMemo(() => appointments
+  const rows = useMemo(() => appointments.filter(row => new Date(row.startAt).getTime() >= Date.now() && ['scheduled','confirmed'].includes(row.status))
     .sort((a, b) => a.startAt.localeCompare(b.startAt))
     .slice(0, 4), [appointments]);
 
   return (
     <div className="crm-dashboard-page">
       <Card className="crm-kpi-card">
-        <KpiItem label="Новые заявки" value={String(newRequests)} change="+37.8%" period="за месяц" tone="green" icon={ClipboardPlus} />
-        <KpiItem label="Записи сегодня" value={String(todayAppointments)} change="-2%" period="к плану" tone="blue" icon={CalendarCheck2} />
-        <KpiItem label="Завершено" value={String(completed)} change="+11%" period="за неделю" tone="pink" icon={Stethoscope} />
+        <KpiItem label="Новые заявки" value={String(newRequests)} change="" period="" tone="green" icon={ClipboardPlus} />
+        <KpiItem label="Записи сегодня" value={String(todayAppointments)} change="" period="" tone="blue" icon={CalendarCheck2} />
+        <KpiItem label="Завершено" value={String(completed)} change="" period="" tone="pink" icon={Stethoscope} />
       </Card>
 
       <div className="crm-dashboard-grid">
@@ -91,8 +94,8 @@ export function DashboardPage() {
                 onClick={() => setActiveMonth(index)}
                 aria-label={`${series.labels[index]}: ${value} заявок`}
               >
-                <span className="crm-chart-tooltip">↗ {value}%</span>
-                <i style={{ height: `${value}%` }} />
+                <span className="crm-chart-tooltip">{value} заявок</span>
+                <i style={{ height: `${100 * value / Math.max(1, ...series.values)}%` }} />
                 <small>{series.labels[index]}</small>
               </button>
             ))}

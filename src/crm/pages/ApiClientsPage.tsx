@@ -103,7 +103,7 @@ export function ApiClientsPage() {
     <div className="crm-page">
       <PageHeading
         title="Клиенты API"
-        subtitle="Этот список загружается из Backend на порту 3000"
+        subtitle="Список клиентов из MongoDB"
         action={(
           <button type="button" className="crm-button crm-button--ghost" onClick={() => void loadClients()} disabled={loading || busy}>
             <RefreshCw />Обновить
@@ -137,7 +137,7 @@ export function ApiClientsPage() {
           </div>
         </form>
 
-        {error && <p className="crm-api-error" role="alert">{error}. Проверьте, что Backend запущен на порту 3000.</p>}
+        {error && <p className="crm-api-error" role="alert">{error}</p>}
 
         {loading ? (
           <div className="crm-api-loading">Загружаем клиентов с сервера…</div>
