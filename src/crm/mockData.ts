@@ -96,7 +96,7 @@ export const mockServices: Service[] = [
     description: 'Первичный осмотр, разбор жалоб и понятный план дальнейших действий.',
     doctorIds: ['usr-2'],
     isActive: true,
-    imageUrl: '/crm-assets/service-1.jpeg',
+    imageUrl: import.meta.env.BASE_URL + 'crm-assets/service-1.jpeg',
   },
   {
     id: 'srv-2',
@@ -107,7 +107,7 @@ export const mockServices: Service[] = [
     description: 'Бережный осмотр ребёнка с объяснением рекомендаций родителю.',
     doctorIds: ['usr-2'],
     isActive: true,
-    imageUrl: '/crm-assets/service-2.jpeg',
+    imageUrl: import.meta.env.BASE_URL + 'crm-assets/service-2.jpeg',
   },
   {
     id: 'srv-3',
@@ -118,7 +118,7 @@ export const mockServices: Service[] = [
     description: 'Осмотр ЛОР-органов с помощью эндоскопического оборудования.',
     doctorIds: ['usr-2'],
     isActive: true,
-    imageUrl: '/crm-assets/service-3.jpeg',
+    imageUrl: import.meta.env.BASE_URL + 'crm-assets/service-3.jpeg',
   },
   {
     id: 'srv-4',
@@ -129,7 +129,7 @@ export const mockServices: Service[] = [
     description: 'Базовая оценка слуха и разбор результата с врачом.',
     doctorIds: ['usr-2'],
     isActive: true,
-    imageUrl: '/crm-assets/service-4.jpeg',
+    imageUrl: import.meta.env.BASE_URL + 'crm-assets/service-4.jpeg',
   },
   {
     id: 'srv-5',

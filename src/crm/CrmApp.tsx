@@ -17,7 +17,7 @@ export function CrmApp() {
   }, []);
 
   return (
-    <BrowserRouter basename="/crm">
+    <BrowserRouter basename={import.meta.env.BASE_URL + 'crm'}>
       <CrmStoreProvider>
         <Routes>
           <Route element={<CrmLayout />}>
@@ -25,7 +25,13 @@ export function CrmApp() {
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="requests" element={<RequestsPage />} />
             <Route path="patients" element={<PatientsPage />} />
-            <Route path="api-clients" element={<ApiClientsPage />} />
+            <Route path="api-clients" element={import.meta.env.MODE === 'pages'
+              ? <div className="crm-page">
+                  <h1>Клиенты API</h1>
+                  <p>В демоверсии на GitHub Pages база клиентов отключена.</p>
+                  <a href="https://github.com/adilkhan001ast01-gif/starmed/tree/main/backend">Открыть код и инструкцию по запуску API</a>
+                </div>
+              : <ApiClientsPage />} />
             <Route path="schedule" element={<SchedulePage />} />
             <Route path="tasks" element={<TasksPage />} />
             <Route path="reports" element={<ReportsPage />} />
