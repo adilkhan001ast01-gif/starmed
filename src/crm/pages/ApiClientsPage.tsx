@@ -187,7 +187,7 @@ export function ApiClientsPage() {
       {deleting && (
         <ConfirmDialog
           title="Удалить клиента?"
-          message={`Клиент «${deleting.name}» будет удалён из массива Backend.`}
+          message={`Клиент «${deleting.name}» будет удалён из базы данных.`}
           onCancel={() => setDeleting(null)}
           onConfirm={() => void deleteClient()}
         />
